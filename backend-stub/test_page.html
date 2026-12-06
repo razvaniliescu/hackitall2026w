@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Human Key – bank stub</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --muted:#667085; --line:#e4e7ec;
+          --ok:#1f8a4c; --warn:#b7791f; --bad:#c0392b; --accent:#1d4ed8; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:16px 20px; border-bottom:1px solid var(--line); background:var(--card); }
+  header h1 { margin:0; font-size:18px; }
+  header p { margin:2px 0 0; color:var(--muted); font-size:13px; }
+  main { display:grid; grid-template-columns: minmax(280px, 380px) 1fr; gap:16px; padding:16px 20px; }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
+  h2 { margin:0 0 12px; font-size:15px; }
+  label { display:block; font-size:13px; color:var(--muted); margin:10px 0 4px; }
+  input[type=text], input[type=number] { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:6px; font:inherit; }
+  .row { display:flex; gap:8px; }
+  .row > * { flex:1; }
+  .check { display:flex; gap:8px; align-items:center; margin-top:12px; font-size:14px; }
+  .malware { display:none; margin-top:8px; padding:10px; border:1px dashed var(--bad); border-radius:6px; }
+  button { margin-top:14px; width:100%; padding:10px; border:0; border-radius:6px; background:var(--accent); color:#fff; font:inherit; font-weight:600; cursor:pointer; }
+  button.secondary { background:#fff; color:var(--ink); border:1px solid var(--line); }
+  .phone { margin-top:14px; padding:12px; border-radius:8px; background:#eef2ff; font-size:14px; }
+  .muted { color:var(--muted); font-size:13px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:500; font-size:12px; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:999px; font-size:12px; font-weight:600; background:#eef0f3; }
+  .approved { background:#e3f4ea; color:var(--ok); } .delayed { background:#fdf1dc; color:var(--warn); }
+  .rejected { background:#fbe5e2; color:var(--bad); } .pending { background:#e6edff; color:var(--accent); }
+  .checks { font-family: ui-monospace, Consolas, monospace; font-size:12px; color:var(--muted); }
+  #msg { margin-top:10px; font-size:14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Human Key – bank stub</h1>
+  <p>Stands in for the AI agent, the phone and the bank. <span id="devices"></span></p>
+</header>
+<main>
+  <section class="card">
+    <h2>New payment from the AI agent</h2>
+    <label for="agent">Agent</label>
+    <input type="text" id="agent" value="Ana's assistant">
+    <div class="row">
+      <div><label for="amount">Amount</label><input type="number" id="amount" value="800" step="0.01"></div>
+      <div><label for="currency">Currency</label><input type="text" id="currency" value="EUR"></div>
+    </div>
+    <label for="payee">Recipient</label>
+    <input type="text" id="payee" value="Landlord – December rent">
+    <label for="note">Note</label>
+    <input type="text" id="note" value="Monthly rent">
+
+    <div class="check"><input type="checkbox" id="malware"><label for="malware" style="margin:0;color:inherit">Simulate phone malware</label></div>
+    <div class="malware" id="malwareBox">
+      <span class="muted">The phone keeps showing the payment above, but the bank receives:</span>
+      <div class="row">
+        <div><label for="mAmount">Amount</label><input type="number" id="mAmount" value="8000" step="0.01"></div>
+        <div><label for="mPayee">Recipient</label><input type="text" id="mPayee" value="Unknown account"></div>
+      </div>
+    </div>
+
+    <button id="send">Send to the bank</button>
+    <div class="phone" id="phone" hidden></div>
+
+    <button class="secondary" id="replay">Replay the last watch approval</button>
+    <p class="muted">Attack demo: resends the last signed answer, unchanged, to the newest pending request.</p>
+    <div id="msg"></div>
+  </section>
+
+  <section class="card">
+    <h2>Bank log</h2>
+    <table>
+      <thead><tr><th>Request</th><th>Bank received</th><th>Status</th></tr></thead>
+      <tbody id="log"><tr><td colspan="3" class="muted">No requests yet.</td></tr></tbody>
+    </table>
+    <p class="muted" id="policy"></p>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = (a, c) => Number(a).toLocaleString("de-DE", {minimumFractionDigits: 2}) + " " + esc(c);
+
+$("malware").onchange = () => { $("malwareBox").style.display = $("malware").checked ? "block" : "none"; };
+
+$("send").onclick = async () => {
+  const shown = { amount: Number($("amount").value), payee: $("payee").value };
+  const malware = $("malware").checked;
+  const body = {
+    agent: $("agent").value, currency: $("currency").value, note: $("note").value,
+    amount: malware ? Number($("mAmount").value) : shown.amount,
+    payee: malware ? $("mPayee").value : shown.payee,
+    phoneShows: malware ? shown : null,
+  };
+  const r = await fetch("/api/requests", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body) });
+  const j = await r.json();
+  if (!r.ok) { $("msg").textContent = j.error || "Failed"; return; }
+  $("msg").textContent = "";
+  $("phone").hidden = false;
+  $("phone").innerHTML = `<b>Phone shows:</b> ${money(shown.amount, body.currency)} to ${esc(shown.payee)}<br>
+    <span class="muted">Waiting for confirmation on the watch…</span>`;
+  refresh();
+};
+
+$("replay").onclick = async () => {
+  const r = await fetch("/api/demo/replay", { method: "POST", headers: {"Content-Type": "application/json"}, body: "{}" });
+  const j = await r.json();
+  $("msg").innerHTML = `<b>Replay → ${esc(j.outcome)}</b>: ${esc(j.reason)}`;
+  refresh();
+};
+
+async function refresh() {
+  const s = await (await fetch("/api/state")).json();
+  $("devices").textContent = s.devices.length
+    ? "Registered watch: " + s.devices.map(d => `${d.deviceId} (resting ${Math.round(d.restingBpm)} bpm)`).join(", ")
+    : "No watch registered yet.";
+  $("policy").textContent = `Policy: worn if motion ≥ ${s.policy.motion_min}; delay if pulse ≥ ${s.policy.stress_ratio}× resting; pulse ${s.policy.bpm_min}–${s.policy.bpm_max} bpm.`;
+  if (!s.requests.length) return;
+  $("log").innerHTML = s.requests.map(r => {
+    const shown = r.phoneShows
+      ? `<div class="muted">phone showed ${money(r.phoneShows.amount, r.currency)} to ${esc(r.phoneShows.payee)}</div>` : "";
+    const checks = r.checks
+      ? `<div class="checks">pulse ${r.checks.pulseBpm} / resting ${r.checks.restingBpm} · motion ${r.checks.motionScore}${r.checks.contactLost ? " · contact lost" : ""}</div>` : "";
+    return `<tr><td>${esc(r.id)}<div class="muted">${esc(r.agent)}</div></td>
+      <td>${money(r.amount, r.currency)} to ${esc(r.payee)}${shown}</td>
+      <td><span class="pill ${esc(r.status)}">${esc(r.status)}</span><div class="muted">${esc(r.reason)}</div>${checks}</td></tr>`;
+  }).join("");
+}
+refresh();
+setInterval(refresh, 1500);
+</script>
+</body>
+</html>

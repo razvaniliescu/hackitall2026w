@@ -1,0 +1,18 @@
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+__pycache__/
+backend-stub/devices.json
+bank/build/
+# Google Health API login (secrets) and the downloaded ECG-ID dataset
+backend-stub/google_client.json
+backend-stub/google_token.json
+backend-stub/ecg-id/
+# team members' real ECG recordings (medical data)
+backend-stub/ecg-samples/
+# ECG model training: checkpoints and data caches stay out of git
+ecg-model/runs/
+ecg-model/**/*.npz

@@ -1,0 +1,13 @@
+{
+  "threshold": 0.5,
+  "far_target": 0.005,
+  "code15_val_eer": 0.0683,
+  "code15_val_frr": 0.1838,
+  "epoch": 16,
+  "dim": 128,
+  "width": 32,
+  "trained_on": "CODE-15% parts 0-5 (lead I, AF/RBBB/LBBB excluded)",
+  "input": "beats from ecg_recunoastere.extrage_batai via ceas.batai_ceas: 175 samples, z-normalised",
+  "threshold_code15_val": 0.4294,
+  "threshold_note": "0.50 chosen after testing: the CODE-15% calibration (0.43) accepted 2.0% of strangers on ECG-ID and 2 of 16 on the team's watch ECGs; at 0.50: ECG-ID 0.9% strangers accepted / 6.5% owners rejected (1 reference), 1.0% / 3.4% (3 references); watch 0/16 / 0/8, but with a thin margin (owner min 0.51, stranger max 0.48). Override with server.py --cnn-threshold."
+}
